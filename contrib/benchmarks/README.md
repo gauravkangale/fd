@@ -17,3 +17,9 @@ of nesting. It refuses to reuse an existing destination. This fixture compares
 traversal over identical paths; it does not model filesystem fragmentation or
 cold-cache performance. When comparing versions, use the same generated tree
 for both binaries. Delete the temporary directory when finished.
+
+To isolate traversal shape, pass `wide` or `deep` after the destination
+(e.g. `"$workdir/fd-bench-fixture" "$workdir/deep" deep`). Both profiles create
+365 directories and 3,650 files with the same content: `wide` puts every
+directory directly under the root, while `deep` puts them in 73 five-level
+chains. The default `mixed` profile keeps the original varied tree.
