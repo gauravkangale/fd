@@ -23,3 +23,14 @@ To isolate traversal shape, pass `wide` or `deep` after the destination
 365 directories and 3,650 files with the same content: `wide` puts every
 directory directly under the root, while `deep` puts them in 73 five-level
 chains. The default `mixed` profile keeps the original varied tree.
+
+To compare two builds with single-threaded searches across all three profiles:
+
+```sh
+contrib/benchmarks/compare.sh /path/to/baseline/fd /path/to/candidate/fd
+```
+
+The runner checks that both builds find the same paths before timing each
+profile. It measures output sent to a null device and output drained through a
+pipe. It requires Rust and a Hyperfine version supporting `--output pipe`.
+A third argument changes the number of timed runs per command.

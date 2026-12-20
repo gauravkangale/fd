@@ -1,0 +1,56 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+    echo "Usage: $0 BASELINE_FD CANDIDATE_FD [RUNS]" >&2
+    exit 2
+fi
+runs=${3:-10}
+case "$runs" in
+    ''|*[!0-9]*|0) echo "RUNS must be a positive integer" >&2; exit 2 ;;
+esac
+for binary in "$1" "$2"; do
+    if [ ! -f "$binary" ] || [ ! -x "$binary" ]; then
+        printf 'Not an executable file: %s\n' "$binary" >&2
+        exit 2
+    fi
+done
+command -v hyperfine >/dev/null || {
+    echo "Install Hyperfine before running this benchmark." >&2
+    exit 2
+}
+
+script_dir=$(CDPATH= cd "$(dirname "$0")" && pwd)
+workspace=$(mktemp -d)
+trap 'rm -rf "$workspace"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+case "$1" in /*) baseline=$1 ;; *) baseline=$PWD/$1 ;; esac
+case "$2" in /*) candidate=$2 ;; *) candidate=$PWD/$2 ;; esac
+ln -s "$baseline" "$workspace/baseline"
+ln -s "$candidate" "$workspace/candidate"
+rustc --edition=2024 -O "$script_dir/fixture.rs" -o "$workspace/fixture"
+cd "$workspace"
+
+for profile in mixed wide deep; do
+    ./fixture "$profile" "$profile"
+    baseline_command="./baseline --no-ignore --threads=1 --type=file . $profile"
+    candidate_command="./candidate --no-ignore --threads=1 --type=file . $profile"
+
+    # Check both exit statuses before sorting away traversal order differences.
+    # Fixture paths contain no embedded newlines.
+    ./baseline --no-ignore --threads=1 --type=file . "$profile" > baseline.paths
+    ./candidate --no-ignore --threads=1 --type=file . "$profile" > candidate.paths
+    LC_ALL=C sort baseline.paths > baseline.sorted
+    LC_ALL=C sort candidate.paths > candidate.sorted
+    if ! diff -u baseline.sorted candidate.sorted; then
+        printf 'Search results differ on %s; not benchmarking.\n' "$profile" >&2
+        exit 1
+    fi
+
+    for output in null pipe; do
+        printf '\n%s fixture, %s output\n' "$profile" "$output"
+        hyperfine --shell=none --warmup 2 --runs "$runs" --output "$output" \
+            "$baseline_command" "$candidate_command"
+    done
+done
