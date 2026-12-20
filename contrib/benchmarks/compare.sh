@@ -53,9 +53,14 @@ done
 for profile in mixed wide deep; do
     baseline_command="./baseline --no-ignore --threads=1 --type=file . $profile"
     candidate_command="./candidate --no-ignore --threads=1 --type=file . $profile"
-    for output in null pipe; do
+    for output in null pipe file; do
         printf '\n%s fixture, %s output\n' "$profile" "$output"
-        hyperfine --shell=none --warmup 2 --runs "$runs" --output "$output" \
+        sink=$output
+        if [ "$output" = file ]; then
+            # Keep output on the fixture filesystem and outside the traversal.
+            sink=./benchmark-output.txt
+        fi
+        hyperfine --shell=none --warmup 2 --runs "$runs" --output "$sink" \
             "$baseline_command" "$candidate_command"
     done
 done

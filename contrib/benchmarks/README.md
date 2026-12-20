@@ -32,5 +32,6 @@ contrib/benchmarks/compare.sh /path/to/baseline/fd /path/to/candidate/fd
 
 Before timing anything, the runner checks both builds against the files
 actually present in all three fixtures. It measures output sent to a null device and output drained through a
-pipe. It requires Rust and a Hyperfine version supporting `--output pipe`.
+pipe, or written to a temporary regular file. File measurements include
+writes but do not require a durable flush to disk. It requires Rust and a Hyperfine version supporting `--output pipe`.
 A third argument changes the number of timed runs per command.

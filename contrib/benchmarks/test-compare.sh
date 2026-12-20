@@ -17,14 +17,24 @@ cat > "$work/no-deep-results" <<'SH'
 SH
 cat > "$work/bin/hyperfine" <<'SH'
 #!/bin/sh
-printf '%s\n' called >> "$BENCH_CALLS"
+while [ "$#" -gt 1 ]; do
+    if [ "$1" = --output ]; then
+        printf '%s\n' "$2" >> "$BENCH_CALLS"
+        exit 0
+    fi
+    shift
+done
+exit 1
 SH
 chmod +x "$work/fd" "$work/no-deep-results" "$work/bin/hyperfine"
 
 export PATH="$work/bin:$PATH"
 export BENCH_CALLS="$work/hyperfine.calls"
 sh "$script_dir/compare.sh" "$work/fd" "$work/fd" 2 > "$work/ok"
-test "$(grep -c '^called$' "$BENCH_CALLS")" -eq 6
+test "$(wc -l < "$BENCH_CALLS")" -eq 9
+for sink in null pipe ./benchmark-output.txt; do
+    test "$(grep -Fxc "$sink" "$BENCH_CALLS")" -eq 3
+done
 rm "$BENCH_CALLS"
 
 # Two matching but wrong binaries must still be rejected. A problem with the
