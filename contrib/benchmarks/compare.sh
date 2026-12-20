@@ -34,20 +34,25 @@ cd "$workspace"
 
 for profile in mixed wide deep; do
     ./fixture "$profile" "$profile"
-    baseline_command="./baseline --no-ignore --threads=1 --type=file . $profile"
-    candidate_command="./candidate --no-ignore --threads=1 --type=file . $profile"
 
     # Check both exit statuses before sorting away traversal order differences.
     # Fixture paths contain no embedded newlines.
     ./baseline --no-ignore --threads=1 --type=file . "$profile" > baseline.paths
     ./candidate --no-ignore --threads=1 --type=file . "$profile" > candidate.paths
-    LC_ALL=C sort baseline.paths > baseline.sorted
-    LC_ALL=C sort candidate.paths > candidate.sorted
-    if ! diff -u baseline.sorted candidate.sorted; then
-        printf 'Search results differ on %s; not benchmarking.\n' "$profile" >&2
-        exit 1
-    fi
+    find "$profile" -type f > expected.paths
+    LC_ALL=C sort expected.paths > expected.sorted
+    for binary in baseline candidate; do
+        LC_ALL=C sort "$binary.paths" > "$binary.sorted"
+        if ! diff -u expected.sorted "$binary.sorted"; then
+            printf '%s returned unexpected paths on %s; not benchmarking.\n' "$binary" "$profile" >&2
+            exit 1
+        fi
+    done
+done
 
+for profile in mixed wide deep; do
+    baseline_command="./baseline --no-ignore --threads=1 --type=file . $profile"
+    candidate_command="./candidate --no-ignore --threads=1 --type=file . $profile"
     for output in null pipe; do
         printf '\n%s fixture, %s output\n' "$profile" "$output"
         hyperfine --shell=none --warmup 2 --runs "$runs" --output "$output" \

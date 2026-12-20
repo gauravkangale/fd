@@ -30,7 +30,7 @@ To compare two builds with single-threaded searches across all three profiles:
 contrib/benchmarks/compare.sh /path/to/baseline/fd /path/to/candidate/fd
 ```
 
-The runner checks that both builds find the same paths before timing each
-profile. It measures output sent to a null device and output drained through a
+Before timing anything, the runner checks both builds against the files
+actually present in all three fixtures. It measures output sent to a null device and output drained through a
 pipe. It requires Rust and a Hyperfine version supporting `--output pipe`.
 A third argument changes the number of timed runs per command.
