@@ -34,4 +34,11 @@ Before timing anything, the runner checks both builds against the files
 actually present in all three fixtures. It measures output sent to a null device and output drained through a
 pipe, or written to a temporary regular file. File measurements include
 writes but do not require a durable flush to disk. It requires Rust and a Hyperfine version supporting `--output pipe`.
-A third argument changes the number of timed runs per command.
+A third argument sets the number of timed runs per command (default 10).
+A fourth sets the thread count for both builds (default 1); the same count
+is used when verifying their search results. For example, to measure 10
+runs per command using 4 threads:
+
+```sh
+contrib/benchmarks/compare.sh /path/to/baseline/fd /path/to/candidate/fd 10 4
+```
